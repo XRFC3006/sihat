@@ -1,0 +1,13 @@
+{
+  "name": "SI-hat",
+  "short_name": "SI-hat",
+  "description": "SI-hat — AI voice assistant for clinics (demo)",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f8",
+  "theme_color": "#0d9488",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
