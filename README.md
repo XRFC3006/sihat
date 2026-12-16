@@ -21,4 +21,4 @@ The agent decides; the app does what needs clinic data through three client tool
 - `book_slot(slot_id)` — books, adds reminders and the visit
 - `transfer_to_operator(reason, symptoms)` — emergencies, serious or suspicious symptoms, and cases where the right doctor isn't obvious (e.g. back pain) go to a person
 
-If the agent can't connect, the call continues on SI-hat's built-in voice. The panel next to the phone switches between Live agent, Scribe + voice (API key) and Phone voice.
+If the agent can't connect, the call continues on Sihat's built-in voice. The panel next to the phone switches between Live agent, Scribe + voice (API key) and Phone voice.
