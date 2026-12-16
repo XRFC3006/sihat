@@ -10,3 +10,15 @@ The call can use ElevenLabs instead of the phone's own voice:
 Open the **ElevenLabs voice** panel next to the phone, paste an API key and switch it on. The key stays in that browser only (localStorage) and is never in this repository. If ElevenLabs fails (wrong key, no credits, no internet) the call switches to the phone's voice automatically.
 
 For production, the key should live on a server that hands the app short-lived single-use tokens instead.
+
+## Live agent (default)
+
+Calls run on an ElevenLabs Agent (`agent_0601m9ymd55zfcpv4qh64hyspx3z`) over WebRTC with `@elevenlabs/client`: streamed speech, about a second per answer, and the patient can interrupt at any time — the agent stops and continues from what was said. No API key is stored in the app.
+
+The agent decides; the app does what needs clinic data through three client tools:
+
+- `find_slots(specialty, urgent)` — earliest free times at the chosen clinic
+- `book_slot(slot_id)` — books, adds reminders and the visit
+- `transfer_to_operator(reason, symptoms)` — emergencies, serious or suspicious symptoms, and cases where the right doctor isn't obvious (e.g. back pain) go to a person
+
+If the agent can't connect, the call continues on SI-hat's built-in voice. The panel next to the phone switches between Live agent, Scribe + voice (API key) and Phone voice.
