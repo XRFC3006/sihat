@@ -26,3 +26,7 @@ If the agent can't connect, the call continues on Sihat's built-in voice. The pa
 ## Telegram Mini App
 
 Sihat opens inside Telegram from [@sihat_appbot](https://t.me/sihat_appbot) — the bot's menu button launches this same page as a Mini App. Inside Telegram the app goes full screen, uses the patient's Telegram language and first name, Telegram's Back button and location access, and keeps the presenter tools behind the "⏱ Demo" badge.
+
+### Bot (welcome message)
+
+`bot/bot.mjs` answers in the chat (Uzbek only): /start sends the welcome message with an "Sihat ilovasini ochish" button, /yordam a short help. It runs on GitHub Actions (`.github/workflows/telegram-bot.yml`) with long polling and needs one repository secret: **TELEGRAM_BOT_TOKEN**. Inside Telegram the app itself is Uzbek; the call can be held in Uzbek, Russian or English.

@@ -1,0 +1,27 @@
+name: Sihat Telegram bot
+
+# Keeps @sihat_appbot answering (welcome message + Mini App button).
+# Each run listens for ~5h40m; a new run starts every 5 hours and waits for the previous one.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */5 * * *"
+
+concurrency:
+  group: sihat-telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run bot
+        run: node bot/bot.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          RUN_MINUTES: "340"
