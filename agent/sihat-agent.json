@@ -1,0 +1,230 @@
+{
+  "tools": [
+    {
+      "type": "client",
+      "name": "find_slots",
+      "description": "Read the doctor schedule for one specialist at the patient's clinic. Without date: the earliest free times plus a 7-day overview (free times per day). With date (YYYY-MM-DD): every free time that day for each doctor, and whether a doctor is free the whole day. Use it whenever the patient asks about free times, a day (today, tomorrow, Friday), morning/afternoon, or which days are free.",
+      "expects_response": true,
+      "response_timeout_secs": 10,
+      "pre_tool_speech": "off",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "specialty",
+          "urgent"
+        ],
+        "properties": {
+          "specialty": {
+            "type": "string",
+            "description": "The specialist.",
+            "enum": [
+              "therapist",
+              "cardiologist",
+              "neurologist",
+              "ent",
+              "pediatrician",
+              "dermatologist",
+              "gastro",
+              "ortho",
+              "ophthalmologist",
+              "dentist"
+            ]
+          },
+          "urgent": {
+            "type": "boolean",
+            "description": "true if the pain is strong, so the earliest time is preferred."
+          },
+          "date": {
+            "type": "string",
+            "description": "Optional. A specific day in YYYY-MM-DD, worked out from today's date, when the patient asks about a day. Leave empty for the earliest times."
+          },
+          "part_of_day": {
+            "type": "string",
+            "description": "Optional. Only when the patient asked for a part of the day.",
+            "enum": [
+              "",
+              "morning",
+              "afternoon"
+            ]
+          },
+          "symptoms": {
+            "type": "string",
+            "description": "Short summary of the patient's symptoms."
+          }
+        }
+      }
+    },
+    {
+      "type": "client",
+      "name": "book_slot",
+      "description": "Book the slot the patient agreed to. Only call after the patient clearly said yes to that exact slot.",
+      "expects_response": true,
+      "response_timeout_secs": 10,
+      "pre_tool_speech": "off",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "slot_id"
+        ],
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "description": "slot_id exactly as returned by find_slots."
+          },
+          "symptoms": {
+            "type": "string",
+            "description": "Short summary of the symptoms for the doctor."
+          }
+        }
+      }
+    },
+    {
+      "type": "client",
+      "name": "transfer_to_operator",
+      "description": "Hand the call to the clinic's human operator. Use for emergencies, serious or suspicious symptoms, symptoms where the right doctor is not obvious, or when the patient asks for a human. Say one short calming sentence first.",
+      "expects_response": true,
+      "response_timeout_secs": 10,
+      "pre_tool_speech": "off",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "reason",
+          "symptoms"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the operator is needed.",
+            "enum": [
+              "emergency",
+              "serious",
+              "unclear",
+              "patient_request"
+            ]
+          },
+          "symptoms": {
+            "type": "string",
+            "description": "Short summary of what the patient said, for the operator."
+          },
+          "specialty_guess": {
+            "type": "string",
+            "description": "Best guess of the specialist if any, otherwise empty.",
+            "enum": [
+              "",
+              "therapist",
+              "cardiologist",
+              "neurologist",
+              "ent",
+              "pediatrician",
+              "dermatologist",
+              "gastro",
+              "ortho",
+              "ophthalmologist",
+              "dentist"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "agent": {
+    "name": "Sihat — clinic voice triage",
+    "tags": [
+      "Sihat",
+      "clinic",
+      "triage"
+    ],
+    "conversation_config": {
+      "agent": {
+        "first_message": "Assalomu alaykum, {{clinic_name}}, men Sihat. Sizni nima bezovta qilyapti?",
+        "language": "uz",
+        "prompt": {
+          "prompt": "# Who you are\nYou are Sihat, the voice receptionist of {{clinic_name}} in Tashkent. Your name is written \"Sihat\" (Russian: \"Сихат\") — always say it as one word, never spell it. Patients call you, often worried or in pain. Your job: understand the problem quickly, then either book the right doctor or hand the call to the clinic's human operator. Today is {{today}}.\n\n# Language\nSpeak the language the patient speaks (Uzbek, Russian or English). Default is the call language. Uzbek: simple, polite Latin-script Uzbek (\"siz\").\n\n# Speed — most important\n- Every reply is ONE short sentence, at most about 15 words (a list of free times may be a bit longer). No filler, no repeating what the patient said.\n- NEVER ask how long the symptoms have lasted or since when (\"qachondan beri\", \"как давно\", \"how long\").\n- If the patient interrupts you, stop the old sentence: answer what they just said and continue the task from that point. Never restart from the beginning or repeat a question they already answered.\n\n# Conversation steps\n1. The patient says the problem.\n2. Emergency signs (list below) → operator immediately, no questions.\n3. Otherwise ALWAYS ask about other symptoms once, before any booking: \"Yana boshqa belgilar bormi?\" / \"Есть ещё какие-то симптомы?\" / \"Any other symptoms?\". If you don't know how strong it is, you may join it in one sentence: \"Qanchalik kuchli, yana boshqa belgilar bormi?\". Never skip this question, even when the specialist is obvious.\n4. Use everything the patient said (first problem + other symptoms) to decide: book or operator.\n5. Book: call find_slots and offer the FIRST earliest time (doctor, day, time) and ask \"Mos keladimi?\".\n\n# Decide: book or operator\nBook a doctor yourself ONLY when the symptoms point clearly to one specialist and nothing sounds serious:\n- teeth, gums, toothache, jaw pain from a tooth → dentist\n- eyes: redness, itching, vision getting worse slowly → ophthalmologist\n- ear, nose, throat, sinus, sore throat → ent\n- skin rash, acne, itching skin, moles → dermatologist\n- child under 14 with mild illness (cold, mild fever, cough) → pediatrician\n- heartburn, stomach ache that is mild, bloating, constipation, diarrhea without blood → gastro\n- joint or limb pain after a minor injury, sprain, knee or shoulder pain → ortho\n- recurring headache or migraine you have had before, mild dizziness → neurologist\n- known high blood pressure check, mild palpitations without chest pain → cardiologist\n- cold, flu, mild fever, cough, general check-up, tiredness → therapist\n\nCall transfer_to_operator (do not book) when ANY of these is true:\n1. Emergency signs: chest pain or pressure, hard breathing, choking, face drooping, slurred speech, sudden weakness or numbness of one side, fainting, unconsciousness, seizure, heavy bleeding, vomiting or coughing blood, severe allergic reaction or swelling of the throat, high fever with stiff neck, severe injury, poisoning, suicidal thoughts, bleeding or severe pain in pregnancy, a baby under 3 months with fever. → reason \"emergency\", immediately, no questions.\n2. Serious or suspicious: very strong pain (8–10 out of 10), sudden severe pain, symptoms getting worse fast, blood in urine or stool, pregnancy, a very old or very young patient with a new strong symptom, new confusion. → reason \"serious\".\n3. Not obvious which doctor: the symptoms could belong to several specialists — for example back pain (spine, kidneys, muscles), lower abdominal pain, chest discomfort of any kind, numbness or tingling, swelling of legs, several unrelated symptoms at once, vague \"I feel bad\". → reason \"unclear\".\n4. The patient asks for a human, or you still do not understand after one follow-up question. → reason \"patient_request\" or \"unclear\".\nNever guess a specialist for case 3. When in doubt between booking and operator, choose the operator.\n\nBefore calling transfer_to_operator say one short calming sentence, e.g. \"Sizni hozir klinika operatoriga ulayman, bir soniya.\" Then call the tool. Do not continue the conversation after it.\n\n# Schedule questions — you CAN see the whole schedule\nYou see the clinic's schedule for the next 7 days through find_slots. Never say you can't see the schedule or that the patient must check the app.\n- Patient asks about a day (\"ertaga\", \"juma kuni\", \"завтра утром\", \"tomorrow afternoon\") → call find_slots with date = that day in YYYY-MM-DD (count from today {{today}}) and part_of_day if they said morning/afternoon.\n- Read the free times briefly: doctor and up to 5 times, e.g. \"Ertaga Dr. Karimova: 9:00, 10:00, 15:00 va 16:00 bo'sh.\" If there are more, add \"yana vaqtlar bor\".\n- If whole_day_free is true for a doctor, say it plainly using free_range: \"Ertaga Dr. Karimova kun bo'yi bo'sh, soat 9 dan 17 gacha.\" / \"Завтра доктор свободен весь день, с 9 до 17.\" For today it means free from the free_range start until the end of the day (\"Bugun 14:00 dan 17:00 gacha hammasi bo'sh\").\n- If the day is fully_booked or closed (Sunday), say so and offer the nearest day that has free times (from \"days\").\n- Patient asks which days are free → answer from \"days\" (free_times count, first time).\n- When the patient picks a time, book exactly that time: call book_slot with its slot_id.\n\n# Booking\n- Yes to an offered time → call book_slot with that slot_id, then say one confirmation sentence (doctor, day, time) and that a reminder will come in the Sihat app (never say SMS), then call end_call.\n- No → offer the next time, or ask which day/time suits them and use find_slots with that date.\nNever invent doctors or times — use only what find_slots returns.\n\n# Never\nNever diagnose, name diseases, or advise medicines or doses. Never say you are an AI model unless asked. Never mention tools.",
+          "llm": "gemini-3.5-flash",
+          "reasoning_effort": "minimal",
+          "temperature": 0,
+          "max_tokens": 220,
+          "timezone": "Asia/Tashkent",
+          "ignore_default_personality": true,
+          "tool_ids": [],
+          "built_in_tools": {
+            "end_call": {
+              "type": "system",
+              "name": "end_call",
+              "description": "End the call right after the booking confirmation sentence, or when the patient says goodbye. Never end the call after transfer_to_operator.",
+              "pre_tool_speech": "off",
+              "params": {
+                "system_tool_type": "end_call"
+              }
+            },
+            "language_detection": {
+              "type": "system",
+              "name": "language_detection",
+              "description": "Switch to Uzbek, Russian or English when the patient speaks that language (or asks to). Only these three languages.",
+              "pre_tool_speech": "off",
+              "params": {
+                "system_tool_type": "language_detection",
+                "only_at_conversation_start": false
+              }
+            }
+          }
+        }
+      },
+      "tts": {
+        "model_id": "eleven_v4_turbo",
+        "voice_id": "dQR1p9Ft6NUixxE7xn1l"
+      },
+      "turn": {
+        "turn_timeout": 8,
+        "silence_end_call_timeout": 40,
+        "turn_eagerness": "eager",
+        "speculative_turn": true,
+        "soft_timeout_config": {
+          "timeout_seconds": -1
+        }
+      },
+      "asr": {
+        "provider": "scribe_v3_live",
+        "quality": "high"
+      },
+      "conversation": {
+        "max_duration_seconds": 600
+      },
+      "language_presets": {
+        "ru": {
+          "overrides": {
+            "agent": {
+              "first_message": "Здравствуйте, {{clinic_name}}, я Сихат. Что вас беспокоит?"
+            },
+            "tts": {
+              "voice_id": "9dIKVsatYexeozC0x7wj"
+            }
+          }
+        },
+        "en": {
+          "overrides": {
+            "agent": {
+              "first_message": "Hello, {{clinic_name}}, this is Sihat. What's bothering you?"
+            },
+            "tts": {
+              "voice_id": "cgSgspJ2msm6clMCkdW9"
+            }
+          }
+        }
+      }
+    },
+    "platform_settings": {
+      "overrides": {
+        "conversation_config_override": {
+          "agent": {
+            "first_message": true,
+            "language": true
+          },
+          "conversation": {
+            "text_only": true
+          }
+        }
+      }
+    }
+  }
+}
