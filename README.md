@@ -13,7 +13,7 @@ For production, the key should live on a server that hands the app short-lived s
 
 ## Live agent (default)
 
-Calls run on an ElevenLabs Agent (`agent_0601m9ymd55zfcpv4qh64hyspx3z`) over WebRTC with `@elevenlabs/client`: streamed speech, about a second per answer, and the patient can interrupt at any time — the agent stops and continues from what was said. No API key is stored in the app.
+Calls run on an ElevenLabs Agent (`agent_6201m9ywe1j9fe0spjc493k2yh2t`) over WebRTC with `@elevenlabs/client`: streamed speech, about a second per answer, and the patient can interrupt at any time — the agent stops and continues from what was said. No API key is stored in the app.
 
 The agent decides; the app does what needs clinic data through three client tools:
 
@@ -30,3 +30,7 @@ Sihat opens inside Telegram from [@sihat_appbot](https://t.me/sihat_appbot) — 
 ### Bot (welcome message)
 
 `bot/bot.mjs` answers in the chat (Uzbek only): /start sends the welcome message with an "Sihat ilovasini ochish" button, /yordam a short help. It runs on GitHub Actions (`.github/workflows/telegram-bot.yml`) with long polling and needs one repository secret: **TELEGRAM_BOT_TOKEN**. Inside Telegram the app itself is Uzbek; the call can be held in Uzbek, Russian or English.
+
+### Moving the agent to another ElevenLabs account
+
+`agent/sihat-agent.json` holds the whole agent (prompt, tools, voices, languages, turn-taking). With an API key that has **ElevenLabs Agents: Write**, create the three tools (`POST /v1/convai/tools`), then the agent (`POST /v1/convai/agents/create`) with their ids in `tool_ids`; add the library voices Dilzoda and Marina to the account first. Put the new agent id in `SIHAT_AGENT_ID` (src/eleven.ts).
