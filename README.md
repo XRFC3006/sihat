@@ -22,3 +22,7 @@ The agent decides; the app does what needs clinic data through three client tool
 - `transfer_to_operator(reason, symptoms)` — emergencies, serious or suspicious symptoms, and cases where the right doctor isn't obvious (e.g. back pain) go to a person
 
 If the agent can't connect, the call continues on Sihat's built-in voice. The panel next to the phone switches between Live agent, Scribe + voice (API key) and Phone voice.
+
+## Telegram Mini App
+
+Sihat opens inside Telegram from [@sihat_appbot](https://t.me/sihat_appbot) — the bot's menu button launches this same page as a Mini App. Inside Telegram the app goes full screen, uses the patient's Telegram language and first name, Telegram's Back button and location access, and keeps the presenter tools behind the "⏱ Demo" badge.
